@@ -2,7 +2,7 @@
 .folder-sidebar{--library-accent:light-dark(#a51c50,#ef91a6);--library-row-height:32px;--folder-indent:20px;position:relative;max-height:100dvh;width:min(244px,100%);display:flex;flex-direction:column;min-width:0;padding:0;background:var(--body-bg,#fff);border-right:1px solid var(--hairline-color,#e4e7ec)}
 .folder-sidebar svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .folder-sidebar .icon-button{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--body-quiet-color,#667085);cursor:pointer}
-.folder-sidebar .icon-button:hover,.folder-sidebar .icon-button[aria-expanded=true]:not(.folder-toggle){color:var(--library-accent,#a51c50);background:color-mix(in srgb,var(--library-accent,#a51c50) 8%,var(--body-bg,#fff))}
+.folder-sidebar .icon-button:hover,.folder-sidebar .icon-button[aria-expanded=true]:not(.folder-toggle):not(.folder-mobile-toggle){color:var(--library-accent,#a51c50);background:color-mix(in srgb,var(--library-accent,#a51c50) 8%,var(--body-bg,#fff))}
 .folder-sidebar button:focus-visible,.folder-sidebar a:focus-visible{outline:2px solid var(--library-accent,#a51c50);outline-offset:1px}
 .folder-sidebar .library-link{display:flex;align-items:center;gap:8px;box-sizing:border-box;min-height:var(--library-row-height);min-width:0;margin:0;padding:6px 8px;border-radius:4px;color:var(--body-quiet-color,#667085);font-size:12px;font-weight:400;line-height:20px;text-decoration:none!important}
 .folder-sidebar a.library-link:hover,.folder-sidebar .folder-row:hover{background:var(--darkened-bg,#f7f8fa);color:var(--body-fg,#1d2939)}

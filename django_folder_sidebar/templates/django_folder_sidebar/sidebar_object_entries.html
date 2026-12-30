@@ -9,5 +9,8 @@
     {% if entry.has_children %}
       <button class="folder-toggle icon-button" type="button" aria-label="Expand {{ entry.name }}" title="Expand {{ entry.name }}" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     {% endif %}
+    {% block actions %}{% endblock %}
   </div>
+{% empty %}
+  {% block empty %}{% endblock %}
 {% endfor %}
