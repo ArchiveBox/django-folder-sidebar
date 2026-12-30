@@ -4,9 +4,11 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-📂 Browse a hierarchy of Django records, switch views and search the sidebar. Branches load on demand and remember which rows you opened.
+📂 A few records fit in a list of links. With hundreds of permissions, an administrator might know they need to edit groups but have trouble finding the right permission. This sidebar loads one branch at a time and lets them search across branches while reading the current record.
 
-![Django permissions grouped by model with the Groups branch open](docs/images/folders.png)
+Here the top level lists Django **models**, the kinds of records in the database. Opening **Groups** loads the actions that apply to groups. Selecting **Can change group** shows its name in code, `change_group`.
+
+![Groups expanded with Can change group selected and its details alongside the tree](docs/images/folders.png)
 
 ```sh
 uv add git+https://github.com/ArchiveBox/django-folder-sidebar.git
@@ -19,16 +21,22 @@ flowchart LR
     B -->|HTML and next cursor| D["Sidebar rows"]
 ```
 
-Add `"django_folder_sidebar"` to `INSTALLED_APPS`. Include the sidebar once in a page served with Django static files.
+Add `"django_folder_sidebar"` to `INSTALLED_APPS` in `settings.py`. Put this line next to your page’s main content, as in the [permissions template](tests/templates/permissions.html). The include loads the sidebar’s styles and scripts.
 
 ```django
 {% include "django_folder_sidebar/folder_sidebar.html" %}
 ```
 
-Pass `sidebar_label`, `library_root_url`, `sidebar_mode`, `sidebar_search_label`, `sidebar_url` and the first page of `sidebar_entries` in the template context. Each entry has an `id` and `name`. Set `url` for links and `selected` for the current page. For a tree, set `sidebar_tree_navigation=True`, mark branches with `has_children` and give each child its `parent_id` and `depth`.
+The [working example](tests/urls.py) uses two views, the functions that answer browser requests. The `index` view gives the template a heading (`sidebar_label`), home link (`library_root_url`), mode (`sidebar_mode`), search prompt (`sidebar_search_label`), data URL (`sidebar_url`) and first page of `sidebar_entries`.
 
-The sidebar sends `sidebar`, `sidebar_q`, `parent` and `cursor` to your view as needed. Return JSON with `html` rendered from `django_folder_sidebar/sidebar_object_entries.html` and `next` set to the next cursor or an empty string. Use `sidebar_next` for the initial cursor. Include matching rows and their ancestors in tree searches.
+Give each entry an `id` and `name`. Use `url` for a link and `selected` for the current record. For a tree, set `sidebar_tree_navigation=True`, mark branches with `has_children` and give each child its `parent_id` and `depth`. A search should include the parents of matching rows so readers can see where each result belongs.
 
-![Filtering the permissions view by group](docs/images/search.png)
+![Searching for Can view finds permissions under each model while the selected group permission stays open](docs/images/models.png)
 
-The [working views](tests/urls.py) use `sidebar_mode_items` to switch between Django content types and a flat permissions list. Your views choose which records the user can access.
+The `sidebar` view receives the mode (`sidebar`), search text (`sidebar_q`), branch (`parent`) or page position (`cursor`) as needed. Return JSON with `html` rendered from `django_folder_sidebar/sidebar_object_entries.html` and `next` set to the next cursor or an empty string at the end. Use `sidebar_next` for the initial cursor. Both views should only return records the user can access.
+
+The example uses `sidebar_mode_items` to offer a second view. Switch to **Permissions** and search for `group` to see all four actions in a flat list.
+
+![The Permissions view on a phone shows all four actions matching group](docs/images/search.png)
+
+[Django’s JsonResponse guide](https://docs.djangoproject.com/en/5.2/ref/request-response/#jsonresponse-objects) covers the response format, and [ArchiveBox’s sidebar template](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/templates/core/folder_sidebar.html) shows how to add controls to the tree. For storing and querying nested records, see [django-mptt on PyPI](https://pypi.org/project/django-mptt/) and [GitHub](https://github.com/django-mptt/django-mptt).
