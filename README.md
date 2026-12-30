@@ -47,14 +47,18 @@
 
 
    def index(request):
-       return render(request, "index.html", {
-           "sidebar_label": "Pages",
-           "sidebar_mode": "pages",
-           "library_root_url": reverse("index"),
-           "sidebar_search_label": "Find pages",
-           "sidebar_url": reverse("sidebar"),
-           "sidebar_entries": entries(request),
-       })
+       return render(
+           request,
+           "index.html",
+           {
+               "sidebar_label": "Pages",
+               "sidebar_mode": "pages",
+               "library_root_url": reverse("index"),
+               "sidebar_search_label": "Find pages",
+               "sidebar_url": reverse("sidebar"),
+               "sidebar_entries": entries(request),
+           },
+       )
 
 
    def sidebar(request):
