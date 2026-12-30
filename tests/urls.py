@@ -3,10 +3,11 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from django.http import Http404, JsonResponse
+from django.http import Http404, QueryDict
 from django.shortcuts import render
-from django.template.loader import render_to_string
 from django.urls import path, reverse
+
+from django_folder_sidebar.views import SidebarPage, sidebar_navigation, sidebar_response
 
 # The public IANA directory pairs each city with its time zone.
 # Keep a small selection offline for CI https://data.iana.org/time-zones/tzdb/zone1970.tab
@@ -14,11 +15,21 @@ with Path(__file__).with_name("cities.csv").open(encoding="utf-8") as source:
     cities = {row["city"]: row for row in DictReader(source)}
 
 
+modes = {
+    "countries": ("Countries", "Find cities", "library-folder", ()),
+    "cities": ("Cities", "Find cities", "library-pages", ()),
+}
+sorts = {"name": "A to Z", "reverse": "Z to A"}
+
+
 def entries(request, selected=None):
-    tree = request.GET.get("sidebar", "countries") == "countries"
-    parent = request.GET.get("parent")
-    term = request.GET.get("sidebar_q", "").casefold()
-    offset = int(request.GET.get("cursor", 0))
+    mode = request.GET.get("sidebar", "countries")
+    tree = mode == "countries"
+    sort = request.GET.get("sidebar_sort", "name")
+    page = SidebarPage(request, mode, sort=sort)
+    parent = page.parent
+    term = page.term.casefold()
+    offset = page.cursor[0] if page.cursor else 0
     matches = {
         city: row["country"]
         for city, row in cities.items()
@@ -37,7 +48,7 @@ def entries(request, selected=None):
 
     # Small pages exercise both the country and city cursors.
     countries = tree and not parent
-    records = sorted(set(matches.values())) if countries else sorted(matches)
+    records = sorted(set(matches.values()) if countries else matches, reverse=sort == "reverse")
     rows = []
     for item in records[offset : offset + 3]:
         if countries:
@@ -47,18 +58,14 @@ def entries(request, selected=None):
         else:
             rows.append(link(item))
     return {
-        "sidebar_mode": "countries" if tree else "cities",
-        "sidebar_label": "Countries" if tree else "Cities",
+        **sidebar_navigation(modes, mode, QueryDict(), sort=sort, sorts=sorts, sortable=modes, default="countries"),
+        **page.context(rows, [offset + 3] if len(records) > offset + 3 else None),
         "sidebar_tree_navigation": tree,
-        "sidebar_entries": rows,
-        "sidebar_next": str(offset + 3) if len(records) > offset + 3 else "",
     }
 
 
 def sidebar(request, city=None):
-    context = entries(request, city)
-    html = render_to_string("django_folder_sidebar/sidebar_object_entries.html", context)
-    return JsonResponse({"html": html, "next": context["sidebar_next"]})
+    return sidebar_response(request, entries(request, city))
 
 
 def index(request, city=None):
@@ -67,15 +74,8 @@ def index(request, city=None):
     context = entries(request, city)
     context.update(
         library_root_url=reverse("index"),
-        sidebar_root_query=f"sidebar={context['sidebar_mode']}",
         sidebar_url=reverse("sidebar", args=[city] if city else []),
-        sidebar_query=request.GET.get("sidebar_q", ""),
-        sidebar_search_label="Find cities",
         sidebar_active_scope=city,
-        sidebar_mode_items=[
-            {"mode": "countries", "label": "Countries", "icon": "library-folder", "query": "sidebar=countries"},
-            {"mode": "cities", "label": "Cities", "icon": "library-pages", "query": "sidebar=cities"},
-        ],
     )
     if city:
         context.update(cities[city])

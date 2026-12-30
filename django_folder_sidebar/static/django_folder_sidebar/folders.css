@@ -49,6 +49,103 @@
 .library-load-status{padding:4px 12px;font-size:11px!important;color:var(--body-quiet-color,#667085)}
 .library-object-icon{height:16px;width:16px;flex:0 0 16px;object-fit:contain}
 .folder-sidebar .library-branch-label{border:0;background:none;text-align:left;font-family:inherit;cursor:pointer}
+.folder-current{display:none}
+.library-entry .folder-menu-toggle{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--body-quiet-color,#667085);cursor:pointer}
+.folder-sidebar-reopen:focus-visible,.library-entry .folder-menu-toggle:focus-visible{outline:2px solid var(--library-accent,#a51c50);outline-offset:1px}
+.folder-sidebar .folder-mobile-toggle{margin-left:4px;width:var(--library-control-size,28px);height:var(--library-control-size,28px);flex-basis:var(--library-control-size,28px);border:1px solid var(--border-color,#d0d5dd);border-radius:4px}
+.folder-sidebar .folder-count{margin-left:auto;min-width:18px;text-align:right;font-size:10px;font-weight:400;color:var(--body-quiet-color,#667085);font-variant-numeric:tabular-nums}
+/* Keep the hand across the full hit area while hover reveals the menu and
+   shifts the label. Inline rename fields keep their text cursor. */
+.folder-row:has(> .folder-link:is(a, button):not([hidden])),
+.folder-row > .folder-row-actions { cursor: pointer; }
+.folder-row>a.folder-link[hidden]{display:none}
+.folder-sidebar .folder-inline-name{field-sizing:content;box-sizing:border-box;width:auto;min-width:5ch;max-width:100%;padding:0 2px;border:1px solid var(--border-color,#d0d5dd);border-radius:4px;background:var(--body-bg,#fff);color:var(--body-fg,#1d2939);font:inherit}
+.folder-row:has(>.folder-toggle)>.folder-row-actions{position:relative;flex:none;margin-inline-start:auto}
+.folder-row-actions{position:absolute;right:0;display:flex;gap:0;opacity:0;pointer-events:none;background:inherit;border-radius:4px}
+.folder-row:hover .folder-row-actions,.folder-row:focus-within .folder-row-actions,.folder-row:has(:popover-open) .folder-row-actions{opacity:1;pointer-events:auto}
+.folder-row:has(.folder-row-actions):is(:hover,:focus-within,:has(:popover-open)) .folder-link{padding-right:52px}
+.folder-row:is(:hover,:focus-within,:has(:popover-open)) .folder-count{display:none}
+.folder-empty{padding:12px 8px;text-align:center;font-size:12px}
+.folder-empty>svg{display:none}.folder-empty p{margin:4px 0;font-size:12px}
+.folder-empty button{padding:4px;background:none;border:0;color:var(--library-accent);cursor:pointer;font-size:12px}
+.folder-actions{margin-top:auto;padding:6px 12px;border-top:1px solid var(--hairline-color,#e4e7ec)}
+.folder-actions a{color:var(--body-quiet-color,#667085);text-decoration:none!important}
+.folder-drop-status:empty{display:none}.folder-drop-status{padding:6px 12px;font-size:11px;color:var(--library-accent)}
+#library-sort-menu [role=menuitemradio]::after{content:"✓";visibility:hidden;color:var(--library-accent,#a51c50)}
+#library-sort-menu [aria-checked=true]::after{visibility:visible}
+.folder-menu-section{display:block;padding:5px 8px 3px;color:var(--body-quiet-color,#667085);font-size:10px;line-height:16px;font-weight:400}
+.folder-menu hr{height:0;margin:4px 0;border:0;border-top:1px solid var(--hairline-color,#e4e7ec)}
+.folder-drop-target.drop-active{background:color-mix(in srgb,var(--library-accent) 12%,var(--body-bg))!important;outline:2px solid var(--library-accent);outline-offset:-2px}
+.folder-row.drop-before::before,.folder-row.drop-after::after{content:'';position:absolute;left:0;right:0;height:2px;background:var(--library-accent);z-index:1}.folder-row.drop-before::before{top:0}.folder-row.drop-after::after{bottom:0}
+.folder-sidebar-reopen{display:inline-flex;align-items:center;gap:6px;flex:none;padding:5px 8px;min-height:30px;border:1px solid var(--hairline-color,#ddd);border-radius:6px;background:var(--body-bg,#fff);color:var(--body-quiet-color,#667085);font:inherit;font-size:12px;cursor:pointer}
+.folder-sidebar-reopen[hidden]{display:none!important}.folder-sidebar-reopen:hover{border-color:var(--library-accent);color:var(--library-accent)}
+.folder-sidebar-reopen svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.folder-sidebar-reopen span{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.library-entry .folder-menu-toggle:is(:hover,[aria-expanded=true]){color:var(--library-accent,#a51c50);background:color-mix(in srgb,var(--library-accent,#a51c50) 8%,var(--body-bg,#fff))}
+@media(min-width:768px){
+  .folder-sidebar>*{flex-shrink:0}
+}
+@media(max-width:767px){
+.folder-sidebar{border-right:0;border-bottom:1px solid var(--hairline-color,#e4e7ec)}
+  .folder-sidebar.is-collapsed .folder-current{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;font-weight:500;color:var(--body-fg,#1d2939)}
+  .folder-sidebar.is-collapsed .folder-current:empty{display:none}
+  .folder-sidebar.is-collapsed .folder-section-heading{border-bottom:0}
+  .folder-sidebar.is-collapsed .folder-section-heading>.icon-button:not(.folder-mobile-toggle){display:none}
+  .folder-sidebar.is-collapsed>:not(.folder-section-heading){display:none!important}
+  .folder-sidebar :is(a.library-link,.folder-inline-editor){font-size:13px}
+}
+@media(min-width:768px) and (max-width:1024px){
+  #folder-sidebar[data-mobile-width="1024"] {
+    max-height: 30dvh;
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline-color);
+  }
+  #folder-sidebar[data-mobile-width="1024"].is-collapsed > :not(.folder-section-heading),
+  #folder-sidebar[data-mobile-width="1024"].is-collapsed .folder-section-heading > .icon-button:not(.folder-mobile-toggle) {
+    display: none !important;
+  }
+  #folder-sidebar[data-mobile-width="1024"].is-collapsed .folder-current:not(:empty) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media(pointer:coarse){
+  .folder-sidebar .icon-button{width:36px;height:36px;flex-basis:36px}
+  .folder-row,.folder-sidebar :is(a.library-link,.folder-inline-editor){min-height:36px}
+  .folder-row-actions{opacity:1;pointer-events:auto}.folder-row:has(.folder-row-actions) .folder-link{padding-right:76px!important}.folder-row:not(:has(.folder-row-actions>.folder-new)) .folder-link{padding-right:40px!important}.folder-row .folder-count{display:none}
+  .folder-menu :is([role=menuitem],[role=menuitemradio]),.library-import-row{min-height:40px}
+}
+@media(min-width:768px){.folder-section-heading>.icon-button{width:24px;height:24px;flex-basis:24px}.folder-section-heading>.folder-mobile-toggle{width:28px;height:28px;flex-basis:28px}}
+.library-entry{position:relative;display:flex;align-items:center;border-radius:4px}
+.library-entry[hidden]{display:none}
+.library-entry>.library-link{flex:1;min-width:0}
+.library-entry:hover .folder-row-actions,.library-entry:focus-within .folder-row-actions,.library-entry:has(:popover-open) .folder-row-actions{opacity:1;pointer-events:auto;background:var(--body-bg,#fff)}
+.library-entry:is(:hover,:focus-within,:has(:popover-open))>.library-link{padding-right:28px}
+.library-entry>.library-link[hidden]{display:none}
+.folder-menu [role=menuitem].library-delete,.folder-menu .library-delete .folder-menu-icon{color:var(--error-fg,#ba2121)}
+.library-entry.has-open-menu .folder-row-actions{opacity:1;pointer-events:auto;background:var(--body-bg,#fff)}
+
+/* Touch users cannot discover hover-only actions. Keep the same menus visible
+   on compact layouts and touch-capable devices, including hybrid laptops. */
 @media (max-width: 1024px), (hover: none), (any-pointer: coarse) {
+  .folder-sidebar .folder-row-actions { opacity: 1; pointer-events: auto; }
+  .folder-sidebar .folder-row-actions > .icon-button { width: 36px; height: 36px; flex-basis: 36px; }
+  /* The scroll container clips a taller button when its row stays at 32px. */
+  .folder-sidebar :is(.folder-row, .library-entry):has(> .folder-row-actions) { min-height: 36px; }
+  .folder-sidebar .folder-row-actions > .icon-button:focus-visible { outline-offset: -2px; }
+  .folder-row:not(:has(> .folder-toggle)):has(.folder-row-actions) .folder-link { padding-right: 40px !important; }
+  .folder-row:not(:has(> .folder-toggle)):has(.folder-row-actions > .folder-new) .folder-link { padding-right: 76px !important; }
+  .folder-sidebar .library-entry:has(.folder-row-actions) > .library-link { padding-right: 40px; }
+  .folder-row .folder-count { display: none; }
   .folder-row > .folder-toggle[aria-expanded=true] > svg { visibility: visible; }
 }
+.folder-sidebar .library-add[aria-expanded=true] svg{transform:rotate(45deg)}
+/* Share the existing folder popovers and child pager for library object rows. */
+.library-object-create-menu .library-menu-group{padding:6px 8px 2px;color:var(--body-quiet-color,#667085);font-size:11px;font-weight:600}
+.library-object-create-menu .folder-menu-label{white-space:normal}
+.folder-search-filter,.library-mode-folder-mobile{display:none!important}
+.sidebar-hidden>.folder-sidebar{display:none}
+.folder-dragging{opacity:.45}
+.folder-title-emoji{display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px;width:16px;height:16px;font-size:16px;line-height:1}

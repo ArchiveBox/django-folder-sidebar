@@ -31,9 +31,8 @@
    ```python
    from django.contrib.flatpages.models import FlatPage
    from django.contrib.sites.shortcuts import get_current_site
-   from django.http import JsonResponse
    from django.shortcuts import render
-   from django.template.loader import render_to_string
+   from django_folder_sidebar.views import sidebar_response
    from django.urls import reverse
 
 
@@ -62,11 +61,7 @@
 
 
    def sidebar(request):
-       html = render_to_string(
-           "django_folder_sidebar/sidebar_object_entries.html",
-           {"sidebar_entries": entries(request)},
-       )
-       return JsonResponse({"html": html, "next": ""})
+       return sidebar_response(request, {"sidebar_entries": entries(request)})
    ```
 
 5. **`urls.py`**
@@ -88,6 +83,7 @@ flowchart LR
     B -->|HTML and next cursor| D["Sidebar rows"]
 ```
 
+- `sidebar_sorts` maps sort keys to menu labels. The active key is `sidebar_sort`. [The view example](tests/urls.py) uses `SidebarPage` to sign each cursor for the current sort, search and parent.
 - `sidebar_mode_items` offers multiple views. Each entry’s `selected` flag marks the current record.
 - With `sidebar_tree_navigation=True`, branches have `has_children` and children carry `parent_id` and `depth`. Tree searches include matching rows and their ancestors.
 
@@ -98,4 +94,4 @@ flowchart LR
 
 ![The Cities view on a phone shows Edmonton, Toronto, Vancouver and Winnipeg](docs/images/search.png)
 
-[Django JsonResponse](https://docs.djangoproject.com/en/5.2/ref/request-response/#jsonresponse-objects) · [ArchiveBox sidebar](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/templates/core/folder_sidebar.html) · django-mptt ([PyPI](https://pypi.org/project/django-mptt/), [GitHub](https://github.com/django-mptt/django-mptt))
+[Django JsonResponse](https://docs.djangoproject.com/en/5.2/ref/request-response/#jsonresponse-objects) · django-mptt ([PyPI](https://pypi.org/project/django-mptt/), [GitHub](https://github.com/django-mptt/django-mptt))

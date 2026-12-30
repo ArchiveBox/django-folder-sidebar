@@ -9,8 +9,15 @@
     {% if entry.has_children %}
       <button class="folder-toggle icon-button" type="button" aria-label="Expand {{ entry.name }}" title="Expand {{ entry.name }}" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     {% endif %}
-    {% block actions %}{% endblock %}
+    {% if entry.actions or entry.export_urls %}
+      <div class="folder-row-actions"><button type="button" class="folder-menu-toggle icon-button" aria-label="Actions for {{ entry.name }}" title="Actions for {{ entry.name }}" aria-haspopup="menu" aria-expanded="false" popovertarget="library-object-menu-{{ entry.id }}"><svg aria-hidden="true"><use href="#library-more"/></svg></button></div>
+      <div id="library-object-menu-{{ entry.id }}" class="folder-menu" popover role="menu" aria-label="{{ entry.name }}">
+        {% block before_actions %}{% endblock %}
+        {% for action in entry.actions %}{% include "django_folder_sidebar/sidebar_object_action.html" %}{% endfor %}
+        {% block after_actions %}{% endblock %}
+      </div>
+    {% endif %}
   </div>
 {% empty %}
-  {% block empty %}{% endblock %}
+  {% if not sidebar_query and not sidebar_rows_only %}<div class="folder-empty"><p>No {{ sidebar_label|lower }} yet.</p></div>{% endif %}
 {% endfor %}

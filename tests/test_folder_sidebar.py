@@ -61,5 +61,19 @@ def test_folder_sidebar(live_server):
         assert page.locator("html").evaluate("root => root.scrollWidth <= root.clientWidth")
         if screenshot_dir:
             sidebar.screenshot(path=Path(screenshot_dir) / "search.png")
+        search.press("Escape")
+        sidebar.get_by_role("button", name="Sort cities").click()
+        page.get_by_role("menuitemradio", name="Z to A").click()
+        expect(sidebar.locator(".folder-row").first).to_have_text("Winnipeg")
+        assert "sidebar_sort=reverse" in page.url
+        sidebar.get_by_role("button", name="Hide cities").click()
+        expect(sidebar.locator(".folder-tree")).to_be_hidden()
+        sidebar.get_by_role("button", name="Show cities").click()
+        expect(sidebar.locator(".folder-tree")).to_be_visible()
+        page.set_viewport_size({"width": 1024, "height": 720})
+        sidebar.get_by_role("button", name="Hide cities").click()
+        expect(sidebar).to_be_hidden()
+        page.get_by_role("button", name="Show cities").click()
+        expect(sidebar).to_be_visible()
         assert not errors
         browser.close()

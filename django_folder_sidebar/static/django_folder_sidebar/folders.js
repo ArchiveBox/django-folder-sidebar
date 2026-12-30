@@ -341,6 +341,28 @@
           toggleFolderSearch(false);
         }
       });
+      const sortMenu = sidebar.querySelector('#library-sort-menu');
+      sortMenu?.addEventListener('click', event => {
+        const choice = event.target.closest('[data-sidebar-sort]');
+        if (!choice) return;
+        sortMenu.hidePopover();
+        sidebar.querySelector('.library-sort-toggle').focus({preventScroll: true});
+        if (choice.getAttribute('aria-checked') === 'true') return;
+        const sort = choice.dataset.sidebarSort;
+        const setSort = url => {
+          if (sort === sortMenu.querySelector('[data-sidebar-sort]').dataset.sidebarSort) url.searchParams.delete('sidebar_sort');
+          else url.searchParams.set('sidebar_sort', sort);
+          return url;
+        };
+        history.replaceState(history.state, '', setSort(new URL(location.href)));
+        sidebar.querySelectorAll('.library-root-link, [data-sidebar-mode-link][data-sortable]').forEach(link => {
+          link.href = setSort(new URL(link.href));
+        });
+        sortMenu.querySelectorAll('[data-sidebar-sort]').forEach(item => {
+          item.setAttribute('aria-checked', String(item === choice));
+        });
+        searchSidebar();
+      });
       state.loadChildren = loadChildren;
       renderTree();
       return {
@@ -351,19 +373,395 @@
     }
   }
 
-  window.FolderSidebar = {initializeTree, initializeMenu};
-  if (!document.currentScript.hasAttribute('data-folder-sidebar')) return;
-  const sidebar = document.getElementById('folder-sidebar');
-  const button = sidebar.querySelector('.library-mode-toggle');
-  if (button) {
-    const menu = document.getElementById('library-mode-menu');
-    initializeMenu(menu, () => button);
-    button.addEventListener('keydown', event => {
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        if (!menu.matches(':popover-open')) menu.showPopover();
+  function initializeMenus(root, configure) {
+    const groups = new Map();
+    root.querySelectorAll('[popovertarget]').forEach(button => {
+      const id = button.getAttribute('popovertarget');
+      if (!groups.has(id)) groups.set(id, []);
+      groups.get(id).push(button);
+    });
+    groups.forEach((buttons, id) => {
+      let button = buttons[0];
+      const menu = document.getElementById(id);
+      if (!menu?.classList.contains('folder-menu') || menu.dataset.initialized) return;
+      menu.dataset.initialized = 'true';
+      const getButton = () => button;
+      const actions = configure?.(menu, getButton);
+      function activate(trigger) {
+        button.setAttribute('aria-expanded', 'false');
+        button = trigger;
+        actions?.activate(trigger);
       }
+      // A shared menu also serves new rows appended by paging.
+      const shared = id === 'library-entry-menu';
+      for (const target of shared ? [document] : buttons) {
+        const triggerFor = event => shared ? event.target.closest('[popovertarget="library-entry-menu"]') : target;
+        target.addEventListener('click', event => {
+          const trigger = triggerFor(event);
+          if (trigger) activate(trigger);
+        });
+        target.addEventListener('keydown', event => {
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+          const trigger = triggerFor(event);
+          if (!trigger) return;
+          event.preventDefault();
+          activate(trigger);
+          if (!menu.matches(':popover-open')) menu.showPopover();
+        });
+      }
+      initializeMenu(menu, getButton, open => {
+        button.closest('.library-entry')?.classList.toggle('has-open-menu', open);
+        actions?.toggle(open);
+      });
     });
   }
-  initializeTree(sidebar).initializePaging();
+
+  const sidebars = new WeakMap();
+  function initializeSidebar(sidebar) {
+    if (!sidebar) return;
+    const existing = sidebars.get(sidebar);
+    if (existing) return existing;
+
+    const library = sidebar.parentElement;
+    const toggle = sidebar.querySelector('.folder-mobile-toggle');
+    const viewport = matchMedia(`(max-width: ${sidebar.dataset.mobileWidth || 767}px)`);
+    const mode = sidebar.dataset.mode || 'folders';
+    const folderName = sidebar.querySelector('.folder-row:has([aria-current="page"])')?.dataset.folderName ||
+      sidebar.querySelector('.library-entry [aria-current=page]')?.textContent.trim() ||
+      sidebar.querySelector('.library-root-link').textContent;
+    const prefix = sidebar.dataset.storagePrefix || '';
+    const modeDestinationKey = prefix + 'sidebar-mode-destination';
+    // Restore the tree before revealing its links. Waiting for DOMContentLoaded
+    // briefly exposes every collapsed child, moving the next click to another row.
+    const folderMode = mode === 'folders';
+    const state = {
+      viewport, desktopHidden: false, mobileCollapsed: sidebar.hasAttribute('data-collapsed'), apply, showDesktopSidebar,
+      tree: initializeTree(sidebar, {
+        folderExpansionKey: folderMode ? prefix + 'folder-expansion' : `${prefix}library-expansion.${mode}`,
+        searchTree: sidebar.hasAttribute('data-search-tree'),
+      }),
+    };
+    try {state.desktopHidden = localStorage.getItem(prefix + 'sidebar-hidden') === 'true';} catch (_) {}
+    try {
+      const destination = sessionStorage.getItem(modeDestinationKey);
+      sessionStorage.removeItem(modeDestinationKey);
+      if (viewport.matches && destination === location.pathname + location.search) state.mobileCollapsed = false;
+    } catch (_) {}
+    sidebar.querySelector('#library-mode-menu')?.addEventListener('click', event => {
+      const link = event.target.closest('a[href]');
+      if (!link || !viewport.matches || event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      // When the phone toolbar is the only reopen control, keep the current view.
+      if (state.mobileCollapsed && link.dataset.sidebarModeLink === mode &&
+          library.querySelector('[data-mobile-mode]')?.getClientRects().length) {
+        event.preventDefault();
+        event.currentTarget.hidePopover();
+        state.mobileCollapsed = false;
+        apply();
+        toggle.focus();
+        return;
+      }
+      try {sessionStorage.setItem(modeDestinationKey, link.pathname + link.search);} catch (_) {}
+    });
+    function apply() {
+      const narrow = viewport.matches;
+      const hidden = narrow ? state.mobileCollapsed : state.desktopHidden;
+      sidebar.classList.toggle('is-collapsed', state.mobileCollapsed);
+      library.classList.toggle('sidebar-hidden', !narrow && state.desktopHidden);
+      toggle.setAttribute('aria-expanded', String(!hidden));
+      toggle.setAttribute('aria-label', `${hidden ? 'Show' : 'Hide'} ${mode}`);
+      toggle.title = toggle.getAttribute('aria-label');
+
+      const reopen = library.querySelector('.folder-sidebar-reopen');
+      if (!reopen) return;
+      const caption = reopen.querySelector('span');
+      if (caption.textContent !== folderName) caption.textContent = folderName;
+      reopen.title = `Show ${mode} · ${folderName}`;
+      reopen.setAttribute('aria-label', `Show ${mode}`);
+      reopen.hidden = narrow || !state.desktopHidden;
+    }
+    function showDesktopSidebar() {
+      state.desktopHidden = false;
+      try {localStorage.setItem(prefix + 'sidebar-hidden', 'false');} catch (_) {}
+      apply();
+    }
+    viewport.addEventListener('change', apply);
+    toggle.addEventListener('click', () => {
+      if (viewport.matches) {
+        state.mobileCollapsed = !state.mobileCollapsed;
+        const search = sidebar.querySelector('.folder-search');
+        if (state.mobileCollapsed && !search.hidden) sidebar.querySelector('.folder-search-toggle').click();
+      } else {
+        state.desktopHidden = true;
+        try {localStorage.setItem(prefix + 'sidebar-hidden', 'true');} catch (_) {}
+      }
+      apply();
+      if (!viewport.matches) library.querySelector('.folder-sidebar-reopen').focus();
+    });
+    library.addEventListener('click', event => {
+      if (!event.target.closest('.folder-sidebar-reopen')) return;
+      showDesktopSidebar();
+      toggle.focus();
+    });
+    sidebars.set(sidebar, state);
+    apply();
+    return state;
+  }
+
+  function initializeRename(sidebar, folderForm) {
+    const {rows, rowsById} = initializeSidebar(sidebar).tree;
+    let activeRename;
+    function renameFolder(button) {
+      if (activeRename?.busy) return;
+      activeRename?.finish(false);
+      const row = button.closest('.folder-row');
+      const link = row.querySelector('a.folder-link');
+      const label = link.querySelector('[data-folder-label]');
+      const action = row.querySelector('.folder-menu-toggle');
+      const status = sidebar.querySelector('.folder-drop-status');
+      const originalName = row.dataset.folderName;
+      const originalPath = link.title;
+      const wasDraggable = row.draggable;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'folder-inline-name';
+      input.setAttribute('aria-label', 'Folder name');
+      input.maxLength = 100;
+      input.value = originalName;
+      const editor = document.createElement('span');
+      editor.className = 'library-link folder-link folder-inline-editor';
+      if (!link.firstElementChild.matches('.folder-title-emoji')) editor.append(link.firstElementChild.cloneNode(true));
+      editor.append(input);
+      const state = activeRename = {
+        busy: false,
+        finish(focus = true) {
+          link.hidden = false;
+          editor.remove();
+          row.draggable = wasDraggable;
+          status.textContent = '';
+          activeRename = null;
+          if (focus) action.focus();
+        },
+      };
+
+      button.closest('.folder-menu:popover-open')?.hidePopover();
+      row.draggable = false;
+      link.hidden = true;
+      link.after(editor);
+      input.focus();
+      input.select();
+      input.addEventListener('keydown', async event => {
+        if (event.isComposing || !['Enter', 'Escape'].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (state.busy) return;
+        if (event.key === 'Escape' || input.value.trim() === originalName) return state.finish();
+        if (!input.value.trim()) return;
+        state.busy = input.readOnly = true;
+        const body = new FormData();
+        body.set('csrfmiddlewaretoken', folderForm.elements.csrfmiddlewaretoken.value);
+        body.set('folder_id', row.dataset.folderId);
+        body.set('name', input.value.trim());
+        body.set('rename', '1');
+        try {
+          const response = await fetch(folderForm.action, {method:'POST', body, credentials:'same-origin'});
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Could not rename folder.');
+          const [emoji, name] = result.display;
+          const icon = link.firstElementChild;
+          if (emoji) {
+            const lead = document.createElement('span');
+            lead.className = 'folder-title-emoji';
+            lead.setAttribute('aria-hidden', 'true');
+            lead.textContent = emoji;
+            icon.replaceWith(lead);
+            link.setAttribute('aria-label', result.name);
+          } else {
+            if (icon.matches('.folder-title-emoji')) {
+              const ns = 'http://www.w3.org/2000/svg';
+              const svg = document.createElementNS(ns, 'svg');
+              const use = document.createElementNS(ns, 'use');
+              svg.setAttribute('aria-hidden', 'true');
+              use.setAttribute('href', row.dataset.smart === 'true' ? '#library-smart' : '#library-folder');
+              svg.append(use);
+              icon.replaceWith(svg);
+            }
+            link.removeAttribute('aria-label');
+          }
+          label.textContent = name;
+          link.title = result.path_label;
+          const url = new URL(link.href);
+          url.searchParams.set('folder_label', result.name);
+          link.href = url.search;
+          row.dataset.folderName = result.name;
+          for (const command of row.querySelectorAll('.folder-edit')) command.dataset.name = result.name;
+          const menu = button.closest('.folder-menu');
+          menu.setAttribute('aria-label', result.name);
+          for (const control of row.querySelectorAll(':scope > .folder-toggle, :scope > .folder-row-actions [aria-label]')) {
+            const aria = control.getAttribute('aria-label');
+            if (!aria.endsWith(originalName)) continue;
+            const next = aria.slice(0, -originalName.length) + result.name;
+            control.setAttribute('aria-label', next);
+            control.title = next;
+          }
+          // Keep loaded descendant paths correct without replacing lazy or expanded rows.
+          for (const child of rows) {
+            let ancestor = child.dataset.parentId;
+            while (ancestor && ancestor !== row.dataset.folderId) ancestor = rowsById.get(ancestor)?.dataset.parentId;
+            if (ancestor !== row.dataset.folderId) continue;
+            const childLink = child.querySelector('a.folder-link');
+            if (childLink?.title.startsWith(originalPath + ' / ')) {
+              childLink.title = result.path_label + childLink.title.slice(originalPath.length);
+            }
+          }
+          if (link.getAttribute('aria-current') === 'page') sidebar.querySelector('.folder-current').textContent = result.name;
+          state.finish();
+        } catch (error) {
+          status.textContent = error.message;
+          input.focus();
+        } finally {
+          state.busy = input.readOnly = false;
+        }
+      });
+    }
+    document.addEventListener('click', event => {
+      const rename = event.target.closest('.folder-rename');
+      if (rename) renameFolder(rename);
+    });
+  }
+
+  function initializeDragging(sidebar, paging, {folderForm, folderMode, objectMode, folderType, isDragging, clearDrag, moveRows}) {
+    const {rows, folderExpansion, revealedFolders, isFolderExpanded, saveFolderExpansion, renderTree} = initializeSidebar(sidebar).tree;
+    const {loadChildren} = paging;
+    const status = sidebar.querySelector('.folder-drop-status');
+    const mobileDragViewport = matchMedia('(max-width: 767px)');
+    let movingFolder = null;
+    let expandTimer;
+    function initializeFolderDragging(folderRows) {
+      folderRows.forEach(row => {
+        row.draggable = !mobileDragViewport.matches;
+        row.addEventListener('dragstart', event => {
+          const target = event.target instanceof Element ? event.target : event.target.parentElement;
+          if (target?.closest('button,input')) {event.preventDefault(); return;}
+          movingFolder = row.dataset.folderId;
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData(folderType, movingFolder);
+          row.classList.add('folder-dragging');
+          status.textContent = 'Drop inside a folder to nest, or between folders to reorder.';
+        });
+        row.addEventListener('dragend', () => {
+          const cancelled = movingFolder;
+          clearDrag();
+          if (cancelled) status.textContent = '';
+        });
+      });
+    }
+    if (folderMode) {
+      initializeFolderDragging(rows);
+      rows.forEach(row => row.dataset.dragInitialized = 'true');
+    }
+    const rootTarget = sidebar.querySelector('.library-root-link');
+    rootTarget.dataset.folderId = '';
+    if (!objectMode) rootTarget.classList.add('folder-drop-target');
+    function placement(target, event) {
+      if (!movingFolder || !target.dataset.folderId) return 'inside';
+      const rect = target.getBoundingClientRect();
+      const fraction = (event.clientY - rect.top) / rect.height;
+      return fraction < .25 ? 'before' : fraction > .75 ? 'after' : 'inside';
+    }
+    function canDrop(target) {
+      if (isDragging()) return target !== rootTarget;
+      if (!movingFolder) return false;
+      let ancestor = target;
+      while (ancestor) {
+        if (ancestor.dataset.folderId === movingFolder) return false;
+        ancestor = rows.find(row => row.dataset.folderId === ancestor.dataset.parentId);
+      }
+      return true;
+    }
+    let hoverTarget = null;
+    let hoverPlacement = null;
+    function clearDropTarget() {
+      hoverTarget?.classList.remove('drop-active','drop-before','drop-after');
+      hoverTarget = null;
+      hoverPlacement = null;
+      clearTimeout(expandTimer);
+      expandTimer = null;
+    }
+    function initializeDropTargets(targets) {
+      targets.forEach(target => {
+        target.addEventListener('dragover', event => {
+          if (!isDragging() && !movingFolder) return;
+          event.preventDefault();
+          if (!canDrop(target)) {
+            event.dataTransfer.dropEffect = 'none';
+            clearDropTarget();
+            return;
+          }
+          event.dataTransfer.dropEffect = 'move';
+          const position = placement(target, event);
+          if (hoverTarget !== target || hoverPlacement !== position) clearDropTarget();
+          hoverTarget = target;
+          hoverPlacement = position;
+          target.classList.toggle('drop-before', position === 'before');
+          target.classList.toggle('drop-after', position === 'after');
+          target.classList.toggle('drop-active', position === 'inside');
+          if (position === 'inside' && !paging.query && !isFolderExpanded(target.dataset.folderId) && target.querySelector('.folder-toggle') && !expandTimer) {
+            expandTimer = setTimeout(() => {
+              revealedFolders.add(target.dataset.folderId);
+              if (!target.dataset.childrenLoaded) loadChildren(target);
+              renderTree();
+              expandTimer = null;
+            }, 600);
+          }
+        });
+        target.addEventListener('dragleave', event => {if (!target.contains(event.relatedTarget) && hoverTarget === target) clearDropTarget();});
+        target.addEventListener('drop', async event => {
+          if (!isDragging() && !movingFolder) return;
+          event.preventDefault();
+          if (!canDrop(target)) {clearDrag(); status.textContent = ''; return;}
+          if (movingFolder) {
+            const data = new FormData();
+            data.set('folder_id', movingFolder); data.set('target_id', target.dataset.folderId); data.set('placement', placement(target,event));
+            data.set('csrfmiddlewaretoken', folderForm.elements.csrfmiddlewaretoken.value);
+            clearDrag(); status.textContent = 'Moving folder…';
+            try {
+              const response = await fetch(sidebar.dataset.moveUrl, {method:'POST',body:data,credentials:'same-origin'});
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || 'Could not move folder.');
+              let ancestor = data.get('placement') === 'inside' ? target : rows.find(row => row.dataset.folderId === target.dataset.parentId);
+              while (ancestor) {
+                if (ancestor.dataset.folderId) folderExpansion.set(ancestor.dataset.folderId, true);
+                ancestor = rows.find(row => row.dataset.folderId === ancestor.dataset.parentId);
+              }
+              saveFolderExpansion();
+              location.reload();
+            } catch (error) {status.textContent = error.message;}
+            return;
+          }
+          moveRows(target);
+        });
+      });
+    }
+    initializeDropTargets(sidebar.querySelectorAll('.folder-drop-target'));
+    return {
+      clear() {
+        movingFolder = null;
+        clearDropTarget();
+        sidebar.querySelector('.folder-dragging')?.classList.remove('folder-dragging');
+      },
+      refresh() {
+        const fresh = rows.filter(row => !row.dataset.dragInitialized);
+        initializeFolderDragging(fresh);
+        initializeDropTargets(fresh);
+        fresh.forEach(row => row.dataset.dragInitialized = 'true');
+      },
+    };
+  }
+
+  window.FolderSidebar = {initializeRename, initializeDragging, initializeTree, initializeMenu, initializeMenus, initializeSidebar};
+  if (!document.currentScript.hasAttribute('data-folder-sidebar')) return;
+  const sidebar = document.getElementById('folder-sidebar');
+  initializeMenus(sidebar);
+  initializeSidebar(sidebar).tree.initializePaging({onRows: () => initializeMenus(sidebar)});
 })();
