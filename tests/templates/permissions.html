@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Django permissions</title>
+  <style>
+    body { margin: 0; display: flex; font: 14px Arial, sans-serif; color: #20344b; min-height: 100vh; }
+    main { padding: 20px 28px; }
+    h1 { margin: 0 0 24px; font-size: 21px; }
+    dt { color: #667085; margin-top: 16px; }
+    dd { margin: 4px 0 0; }
+    @media(max-width: 540px) {body {display:block} main {padding: 16px} }
+  </style>
+</head>
+<body>
+  {% include "django_folder_sidebar/folder_sidebar.html" %}
+  <main>
+    <h1>Django permissions</h1>
+    {% if permission %}
+      <h2>{{ permission.name }}</h2>
+      <dl>
+        <dt>App</dt><dd>{{ permission.content_type.app_label }}</dd>
+        <dt>Model</dt><dd>{{ permission.content_type.name }}</dd>
+        <dt>Codename</dt><dd><code>{{ permission.codename }}</code></dd>
+      </dl>
+    {% endif %}
+  </main>
+</body>
+</html>
