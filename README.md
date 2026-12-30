@@ -1,11 +1,22 @@
 # django-folder-sidebar
 
-Browse a hierarchy of Django records, switch views and search the sidebar. Branches load on demand and remember which rows you opened.
+[![Tests](https://github.com/ArchiveBox/django-folder-sidebar/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ArchiveBox/django-folder-sidebar/actions/workflows/tests.yml)
+![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
+
+📂 Browse a hierarchy of Django records, switch views and search the sidebar. Branches load on demand and remember which rows you opened.
 
 ![Django permissions grouped by model with the Groups branch open](docs/images/folders.png)
 
 ```sh
 uv add git+https://github.com/ArchiveBox/django-folder-sidebar.git
+```
+
+```mermaid
+flowchart LR
+    A["Expand a branch"] -->|parent| B["Django view"]
+    C["Search"] -->|sidebar_q| B
+    B -->|HTML and next cursor| D["Sidebar rows"]
 ```
 
 Add `"django_folder_sidebar"` to `INSTALLED_APPS`. Include the sidebar once in a page served with Django static files.
