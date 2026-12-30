@@ -10,7 +10,10 @@ from django.template.loader import render_to_string
 
 
 def sidebar_navigation(modes, mode, filters, *, sort, sorts, sortable, default="folders"):
-    """Build root and mode links while preserving unrelated page filters."""
+    # Return template values for switching sidebar views and clearing a selection while keeping unrelated filters.
+    #
+    # Map each view name in `modes` to `(label, search_label, icon, filter_keys)`. Pass a Django `QueryDict` as `filters`
+    # and list the views that support sorting in `sortable`.
     label, search_label, icon, active_scopes = modes[mode]
     default_sort = next(iter(sorts), None)
     mode_filters = filters.copy()
@@ -52,7 +55,11 @@ def sidebar_navigation(modes, mode, filters, *, sort, sorts, sortable, default="
 
 
 class SidebarPage:
-    """Bind signed cursors to this mode, search, branch and optional ordering."""
+    """Create one per request in a view that loads sidebar rows a page at a time.
+
+    Read `term`, `parent` and `cursor` to select rows. The browser passes the last page's signed cursor back
+    to continue the same search in the same branch. Call `SidebarPage.context` with the results.
+    """
 
     def __init__(self, request, mode, *, sort=None, public=False):
         self.mode = mode
@@ -69,6 +76,11 @@ class SidebarPage:
             self.cursor = cursor[len(self.scope) :]
 
     def context(self, entries, next_key=None, *, folders=()):
+        """Build template data for the current page from rows with an `id` and a `name`.
+
+        Pass the position for the next page as `next_key`. This method signs it and puts it in `sidebar_next`
+        for `sidebar_response`. Leave it empty on the last page.
+        """
         return {
             "sidebar_query": self.term,
             "sidebar_entries": entries,
@@ -77,7 +89,11 @@ class SidebarPage:
         }
 
     def folders(self, queryset, *, folder_tree=None, selected=None, matches=None, limit=100, initial_limit=50):
-        """Page a self-referential model ordered by position, name and primary key."""
+        """Load a branch from a queryset with `parent`, `position` and `name` fields, using this request's search and cursor.
+
+        Return the rows, a lookup by ID and the next page key. Pass the selected ID to keep its branch visible.
+        When you supply a preloaded `folder_tree`, the method marks which children are already on the page.
+        """
         term, parent, cursor = self.term, self.parent, self.cursor
         next_key = None
         loaded_by_id = {folder.pk: folder for folder in folder_tree} if folder_tree is not None else None
@@ -193,7 +209,11 @@ class SidebarPage:
 
 
 def sidebar_response(request, context, template_name="django_folder_sidebar/sidebar_object_entries.html", **extra):
-    """Render the same rows for paging and search as for the first page."""
+    """Return this JSON response from the view at `sidebar_url` when the browser searches, expands a branch or loads more rows.
+
+    Supply the same `sidebar_entries` as on the first page. The browser uses the returned HTML to update the sidebar
+    and the `next` cursor to request more rows.
+    """
     html = render_to_string(template_name, {**context, "sidebar_rows_only": True, **extra}, request=request)
     return JsonResponse(
         {

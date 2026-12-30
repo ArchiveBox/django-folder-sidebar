@@ -95,3 +95,58 @@ flowchart LR
 ![The Cities view on a phone shows Edmonton, Toronto, Vancouver and Winnipeg](docs/images/search.png)
 
 [Django JsonResponse](https://docs.djangoproject.com/en/5.2/ref/request-response/#jsonresponse-objects) · django-mptt ([PyPI](https://pypi.org/project/django-mptt/), [GitHub](https://github.com/django-mptt/django-mptt))
+
+## API Reference
+
+[`SidebarPage`](#sidebarpage) · [`sidebar_response`](#sidebar_response)
+
+### `SidebarPage`
+
+[`from django_folder_sidebar.views import SidebarPage`](django_folder_sidebar/views.py#L57)
+
+Create one per request in a view that loads sidebar rows a page at a time.
+
+Read `term`, `parent` and `cursor` to select rows. The browser passes the last page's signed cursor back
+to continue the same search in the same branch. Call [`SidebarPage.context`](#sidebarpagecontext) with the results.
+
+`SidebarPage(request, mode, *, sort=None, public=False)`
+
+#### `SidebarPage.context`
+
+Build template data for the current page from rows with an `id` and a `name`.
+
+Pass the position for the next page as `next_key`. This method signs it and puts it in `sidebar_next`
+for [`sidebar_response`](#sidebar_response). Leave it empty on the last page.
+
+`context(entries, next_key=None, *, folders=())`
+
+#### `SidebarPage.folders`
+
+Load a branch from a queryset with `parent`, `position` and `name` fields, using this request's search and cursor.
+
+Return the rows, a lookup by ID and the next page key. Pass the selected ID to keep its branch visible.
+When you supply a preloaded `folder_tree`, the method marks which children are already on the page.
+
+```python
+folders(
+    queryset, *, folder_tree=None, selected=None, matches=None, limit=100,
+    initial_limit=50,
+)
+```
+
+### `sidebar_response`
+
+[`from django_folder_sidebar.views import sidebar_response`](django_folder_sidebar/views.py#L211)
+
+Return this JSON response from the view at `sidebar_url` when the browser searches, expands a branch or loads more rows.
+
+Supply the same `sidebar_entries` as on the first page. The browser uses the returned HTML to update the sidebar
+and the `next` cursor to request more rows.
+
+```python
+sidebar_response(
+    request, context,
+    template_name='django_folder_sidebar/sidebar_object_entries.html',
+    **extra,
+)
+```
