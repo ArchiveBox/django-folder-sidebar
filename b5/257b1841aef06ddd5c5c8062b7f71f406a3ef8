@@ -1,0 +1,27 @@
+django_folder_sidebar/templates/django_folder_sidebar/symbols.html
+  s_4d5480e7cb9b7a::t_843b58f844b46c 1-15
+django_folder_sidebar/static/django_folder_sidebar/folders.css
+  s_4d5480e7cb9b7a::t_c1ec7cbd5a975f 5
+django_folder_sidebar/static/django_folder_sidebar/folders.js
+  s_4d5480e7cb9b7a::t_85d991af26e9b5 2-3,6,19-20,38,49-75,77-88,91-138,140-145,147,149-180,182-214,217-270,272-290,292-293,295-331,334-350,353-364,366,368
+django_folder_sidebar/templates/django_folder_sidebar/folder_sidebar.html
+  s_4d5480e7cb9b7a::t_a6ffcbf3e2a572 3-4
+django_folder_sidebar/templates/django_folder_sidebar/sidebar_object_entries.html
+  s_4d5480e7cb9b7a::t_a5e1f621436b91 12,14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b5257b1841aef06ddd5c5c8062b7f71f406a3ef8",
+  "prompts": {},
+  "sessions": {
+    "s_4d5480e7cb9b7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5b7-d087-7771-acaf-9a46e7b66d73",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
