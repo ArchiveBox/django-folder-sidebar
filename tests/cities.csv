@@ -1,0 +1,30 @@
+city,country,zone
+Buenos Aires,Argentina,America/Argentina/Buenos_Aires
+Mendoza,Argentina,America/Argentina/Mendoza
+San Juan,Argentina,America/Argentina/San_Juan
+San Luis,Argentina,America/Argentina/San_Luis
+Brisbane,Australia,Australia/Brisbane
+Melbourne,Australia,Australia/Melbourne
+Perth,Australia,Australia/Perth
+Sydney,Australia,Australia/Sydney
+Manaus,Brazil,America/Manaus
+Recife,Brazil,America/Recife
+Santarém,Brazil,America/Santarem
+São Paulo,Brazil,America/Sao_Paulo
+Edmonton,Canada,America/Edmonton
+Toronto,Canada,America/Toronto
+Vancouver,Canada,America/Vancouver
+Winnipeg,Canada,America/Winnipeg
+Santiago,Chile,America/Santiago
+Jakarta,Indonesia,Asia/Jakarta
+Jayapura,Indonesia,Asia/Jayapura
+Makassar,Indonesia,Asia/Makassar
+Pontianak,Indonesia,Asia/Pontianak
+Cancún,Mexico,America/Cancun
+Mexico City,Mexico,America/Mexico_City
+Monterrey,Mexico,America/Monterrey
+Tijuana,Mexico,America/Tijuana
+Chicago,United States,America/Chicago
+Denver,United States,America/Denver
+Los Angeles,United States,America/Los_Angeles
+New York,United States,America/New_York

@@ -1,81 +1,91 @@
-from django.contrib.auth.models import Permission
-from django.contrib.contenttypes.models import ContentType
-from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from csv import DictReader
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from django.http import Http404, JsonResponse
+from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.urls import path, reverse
 
+# The public IANA directory pairs each city with its time zone.
+# Keep a small selection offline for CI https://data.iana.org/time-zones/tzdb/zone1970.tab
+with Path(__file__).with_name("cities.csv").open(encoding="utf-8") as source:
+    cities = {row["city"]: row for row in DictReader(source)}
+
 
 def entries(request, selected=None):
-    models = request.GET.get("sidebar", "models") == "models"
+    tree = request.GET.get("sidebar", "countries") == "countries"
     parent = request.GET.get("parent")
-    term = request.GET.get("sidebar_q", "")
+    term = request.GET.get("sidebar_q", "").casefold()
     offset = int(request.GET.get("cursor", 0))
-    permissions = Permission.objects.filter(name__icontains=term).order_by("name")
-    if parent:
-        permissions = permissions.filter(content_type_id=parent)
+    matches = {
+        city: row["country"]
+        for city, row in cities.items()
+        if (not parent or parent == row["country"]) and term in f"{city} {row['country']}".casefold()
+    }
 
-    def link(permission):
+    def link(city):
         return {
-            "id": f"permission-{permission.pk}",
-            "name": permission.name,
-            "parent_id": permission.content_type_id if models else "",
+            "id": city,
+            "name": city,
+            "parent_id": matches[city] if tree else "",
             "icon_symbol": "library-pages",
-            "url": reverse("permission", args=[permission.pk]) + ("?sidebar=permissions" if not models else ""),
-            "selected": permission.pk == selected,
+            "url": reverse("city", args=[city]) + ("" if tree else "?sidebar=cities"),
+            "selected": city == selected,
         }
 
-    if models and not parent:
-        records = ContentType.objects.filter(pk__in=permissions.values("content_type_id")).order_by("model")
-    else:
-        records = permissions
-    # Small pages exercise both the root and child cursors on Django's built-in permissions.
-    page = list(records[offset : offset + 4])
+    # Small pages exercise both the country and city cursors.
+    countries = tree and not parent
+    records = sorted(set(matches.values())) if countries else sorted(matches)
     rows = []
-    for item in page[:3]:
-        if isinstance(item, Permission):
-            rows.append(link(item))
-        else:
-            rows.append({"id": item.pk, "name": item.model_class()._meta.verbose_name_plural.capitalize(), "has_children": True})
+    for item in records[offset : offset + 3]:
+        if countries:
+            rows.append({"id": item, "name": item, "has_children": True})
             if term:
-                rows.extend(link(p) for p in permissions.filter(content_type=item))
+                rows.extend(link(city) for city, country in matches.items() if country == item)
+        else:
+            rows.append(link(item))
     return {
-        "sidebar_mode": "models" if models else "permissions",
-        "sidebar_label": "Models" if models else "Permissions",
-        "sidebar_tree_navigation": models,
+        "sidebar_mode": "countries" if tree else "cities",
+        "sidebar_label": "Countries" if tree else "Cities",
+        "sidebar_tree_navigation": tree,
         "sidebar_entries": rows,
-        "sidebar_next": str(offset + 3) if len(page) > 3 else "",
+        "sidebar_next": str(offset + 3) if len(records) > offset + 3 else "",
     }
 
 
-def sidebar(request, pk=None):
-    context = entries(request, pk)
+def sidebar(request, city=None):
+    context = entries(request, city)
     html = render_to_string("django_folder_sidebar/sidebar_object_entries.html", context)
     return JsonResponse({"html": html, "next": context["sidebar_next"]})
 
 
-def index(request, pk=None):
-    permission = get_object_or_404(Permission, pk=pk) if pk else None
-    context = entries(request, pk)
+def index(request, city=None):
+    if city and city not in cities:
+        raise Http404
+    context = entries(request, city)
     context.update(
         library_root_url=reverse("index"),
         sidebar_root_query=f"sidebar={context['sidebar_mode']}",
-        sidebar_url=reverse("sidebar", args=[pk] if pk else []),
+        sidebar_url=reverse("sidebar", args=[city] if city else []),
         sidebar_query=request.GET.get("sidebar_q", ""),
-        sidebar_search_label="Find permissions",
-        sidebar_active_scope=permission,
+        sidebar_search_label="Find cities",
+        sidebar_active_scope=city,
         sidebar_mode_items=[
-            {"mode": "models", "label": "Models", "icon": "library-folder", "query": "sidebar=models"},
-            {"mode": "permissions", "label": "Permissions", "icon": "library-pages", "query": "sidebar=permissions"},
+            {"mode": "countries", "label": "Countries", "icon": "library-folder", "query": "sidebar=countries"},
+            {"mode": "cities", "label": "Cities", "icon": "library-pages", "query": "sidebar=cities"},
         ],
-        permission=permission,
     )
-    return render(request, "permissions.html", context)
+    if city:
+        context.update(cities[city])
+        context["local_time"] = datetime.now(ZoneInfo(cities[city]["zone"])).strftime("%H:%M %Z")
+    return render(request, "cities.html", context)
 
 
 urlpatterns = [
     path("", index, name="index"),
-    path("permissions/<int:pk>/", index, name="permission"),
+    path("cities/<str:city>/", index, name="city"),
     path("sidebar/", sidebar, name="sidebar"),
-    path("permissions/<int:pk>/sidebar/", sidebar, name="sidebar"),
+    path("cities/<str:city>/sidebar/", sidebar, name="sidebar"),
 ]

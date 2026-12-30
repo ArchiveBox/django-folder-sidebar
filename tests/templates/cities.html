@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Django permissions</title>
+  <title>World clock</title>
   <style>
     body { margin: 0; display: flex; font: 14px Arial, sans-serif; color: #20344b; min-height: 100vh; }
     main { padding: 20px 28px; }
@@ -16,13 +16,13 @@
 <body>
   {% include "django_folder_sidebar/folder_sidebar.html" %}
   <main>
-    <h1>Django permissions</h1>
-    {% if permission %}
-      <h2>{{ permission.name }}</h2>
+    <h1>World clock</h1>
+    {% if city %}
+      <h2>{{ city }}</h2>
       <dl>
-        <dt>App</dt><dd>{{ permission.content_type.app_label }}</dd>
-        <dt>Model</dt><dd>{{ permission.content_type.name }}</dd>
-        <dt>Codename</dt><dd><code>{{ permission.codename }}</code></dd>
+        <dt>Country</dt><dd>{{ country }}</dd>
+        <dt>Local time</dt><dd>{{ local_time }}</dd>
+        <dt>Time zone</dt><dd><code>{{ zone }}</code></dd>
       </dl>
     {% endif %}
   </main>
