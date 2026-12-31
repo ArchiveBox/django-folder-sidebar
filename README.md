@@ -162,8 +162,9 @@ and the `next` cursor to request more rows.
 
 ```python
 sidebar_response(
-    request, context,
-    template_name='django_folder_sidebar/sidebar_object_entries.html',
+    request,
+    context,
+    template_name="django_folder_sidebar/sidebar_object_entries.html",
     **extra,
 )
 ```
