@@ -91,10 +91,8 @@ In the [world clock example](https://github.com/ArchiveBox/django-folder-sidebar
     "parent_id": "Canada",
     "url": reverse("city", args=["Toronto"]),
     "actions": [
-        {"label": "Show cities in Canada",
-         "url": reverse("index", query={"sidebar": "cities", "sidebar_q": "Canada"})},
-        {"label": "View on map", "icon_symbol": "library-globe",
-         "url": "https://www.openstreetmap.org/search?query=Toronto%2C+Canada"},
+        {"label": "Show cities in Canada", "url": reverse("index", query={"sidebar": "cities", "sidebar_q": "Canada"})},
+        {"label": "View on map", "icon_symbol": "library-globe", "url": "https://www.openstreetmap.org/search?query=Toronto%2C+Canada"},
     ],
 }
 ```
