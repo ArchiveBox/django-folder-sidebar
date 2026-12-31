@@ -1,6 +1,7 @@
 from csv import DictReader
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from django.http import Http404, QueryDict
@@ -36,6 +37,22 @@ def entries(request, selected=None):
         if (not parent or parent == row["country"]) and term in f"{city} {row['country']}".casefold()
     }
 
+    def actions(country, city=None):
+        query = {"sidebar": "cities", "sidebar_q": country}
+        place = f"{city}, {country}" if city else country
+        return [
+            {
+                "label": f"Show cities in {country}",
+                "icon_symbol": "library-pages",
+                "url": reverse("city", args=[city], query=query) if city else reverse("index", query=query),
+            },
+            {
+                "label": "View on map",
+                "icon_symbol": "library-globe",
+                "url": "https://www.openstreetmap.org/search?" + urlencode({"query": place}),
+            },
+        ]
+
     def link(city):
         return {
             "id": city,
@@ -44,6 +61,7 @@ def entries(request, selected=None):
             "icon_symbol": "library-pages",
             "url": reverse("city", args=[city]) + ("" if tree else "?sidebar=cities"),
             "selected": city == selected,
+            "actions": actions(matches[city], city),
         }
 
     # Small pages exercise both the country and city cursors.
@@ -52,7 +70,7 @@ def entries(request, selected=None):
     rows = []
     for item in records[offset : offset + 3]:
         if countries:
-            rows.append({"id": item, "name": item, "has_children": True})
+            rows.append({"id": item, "name": item, "has_children": True, "actions": actions(item)})
             if term:
                 rows.extend(link(city) for city, country in matches.items() if country == item)
         else:

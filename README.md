@@ -6,7 +6,7 @@
 
 📂 Add a searchable sidebar to a Django page. Users can browse a tree, switch to a flat list or search across branches while keeping the current record open. Large collections load one branch or page at a time, and the browser remembers expanded branches.
 
-![Toronto selected under Canada with the local time and America/Toronto time zone visible](docs/images/folders.png)
+![Toronto’s actions menu with Show cities in Canada and View on map](docs/images/actions.png)
 
 1. **Install**
 
@@ -110,6 +110,10 @@ Extend the template to fill `mode_actions`, `current`, `create`, `menus` or `foo
 
 Set `sidebar_entries_template` to replace the [rows](django_folder_sidebar/templates/django_folder_sidebar/sidebar_object_entries.html).
 Use the same template in [`sidebar_response`](#sidebar_response) so loaded rows match the first page.
+
+Set [`entry.actions`](tests/urls.py) to a list of links with `label`, `url` and an optional `icon_symbol`. The **…** button appears on hover or keyboard focus and stays visible on small screens.
+
+![Hovering over Toronto reveals its actions button](docs/images/folders.png)
 
 ### `sidebar_url`
 
