@@ -10,10 +10,11 @@ from django.template.loader import render_to_string
 
 
 def sidebar_navigation(modes, mode, filters, *, sort, sorts, sortable, default="folders"):
-    # Return template values for switching sidebar views and clearing a selection while keeping unrelated filters.
-    #
-    # Map each view name in `modes` to `(label, search_label, icon, filter_keys)`. Pass a Django `QueryDict` as `filters`
-    # and list the views that support sorting in `sortable`.
+    """Return template values for switching sidebar views and clearing a selection while keeping unrelated filters.
+
+    Map each view name in `modes` to `(label, search_label, icon, filter_keys)`. Pass a Django `QueryDict` as `filters`
+    and list the views that support sorting in `sortable`.
+    """
     label, search_label, icon, active_scopes = modes[mode]
     default_sort = next(iter(sorts), None)
     mode_filters = filters.copy()
@@ -92,7 +93,14 @@ class SidebarPage:
         """Load a branch from a queryset with `parent`, `position` and `name` fields, using this request's search and cursor.
 
         Return the rows, a lookup by ID and the next page key. Pass the selected ID to keep its branch visible.
-        When you supply a preloaded `folder_tree`, the method marks which children are already on the page.
+        A preloaded `folder_tree` identifies which children are already on the page.
+
+        ```python
+        from django_folder_sidebar.views import SidebarPage
+
+        page = SidebarPage(request, "folders")
+        rows, by_id, next_key = page.folders(visible_folders, selected=current_folder.pk, limit=50)
+        ```
         """
         term, parent, cursor = self.term, self.parent, self.cursor
         next_key = None
@@ -209,10 +217,17 @@ class SidebarPage:
 
 
 def sidebar_response(request, context, template_name="django_folder_sidebar/sidebar_object_entries.html", **extra):
-    """Return this JSON response from the view at `sidebar_url` when the browser searches, expands a branch or loads more rows.
+    """Return this JSON response from the view at `sidebar_url` when the browser searches, expands a branch or loads
+    more rows.
 
     Supply the same `sidebar_entries` as on the first page. The browser uses the returned HTML to update the sidebar
     and the `next` cursor to request more rows.
+
+    To keep custom rows consistent, pass the same `template_name` for paging and search.
+
+    ```python
+    response = sidebar_response(request, context, template_name="folders/rows.html")
+    ```
     """
     html = render_to_string(template_name, {**context, "sidebar_rows_only": True, **extra}, request=request)
     return JsonResponse(

@@ -110,13 +110,15 @@
 
 ## API Reference
 
-[`django_folder_sidebar/folder_sidebar.html`](#django_folder_sidebarfolder_sidebarhtml) · [`sidebar_object_entries.html`](#sidebar_object_entrieshtml) · [`sidebar_url`](#sidebar_url) · [`SidebarPage`](#sidebarpage) · [`sidebar_response`](#sidebar_response)
+[`django_folder_sidebar/folder_sidebar.html`](#django_folder_sidebarfolder_sidebarhtml) · [`sidebar_object_entries.html`](#sidebar_object_entrieshtml) · [`sidebar_url`](#sidebar_url) · [`sidebar_navigation`](#sidebar_navigation) · [`SidebarPage`](#sidebarpage) · [`sidebar_response`](#sidebar_response)
 
 ### `django_folder_sidebar/folder_sidebar.html`
 
 Include the [sidebar](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/django_folder_sidebar/templates/django_folder_sidebar/folder_sidebar.html) beside the page content.
-Pass `sidebar_label`, `sidebar_mode`, `library_root_url` and `sidebar_entries`. Each row has an `id`, `name` and optional `url`.
-- **New records** · Give `sidebar_add_actions` a list of links. Set `sidebar_add_label` to collect them under one **+** button and group consecutive entries by `family`.
+Pass `sidebar_label`, `sidebar_mode`, `library_root_url` and `sidebar_entries`. Each row has an `id`, `name`
+and optional `url`.
+- **New records** · Give `sidebar_add_actions` a list of links. Set `sidebar_add_label` to collect them under
+  one **+** button and group consecutive entries by `family`.
 - **Custom controls** · Extend the template to fill `mode_actions`, `current`, `create`, `menus` or `footer`.
 - **Rename in place** · [Connect `FolderSidebar.initializeRename`](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/templates/static/library/folders.js#L494) to the form that saves folder names.
 - **Drag and drop** · [Connect `FolderSidebar.initializeDragging`](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/templates/static/library/folders.js#L686) to move a folder before, after or inside another folder. Supply `moveRows` to handle records dropped on a folder.
@@ -124,7 +126,8 @@ Pass `sidebar_label`, `sidebar_mode`, `library_root_url` and `sidebar_entries`. 
 ### `sidebar_object_entries.html`
 
 Set `sidebar_entries_template` to replace the [rows](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/django_folder_sidebar/templates/django_folder_sidebar/sidebar_object_entries.html).
-Use the same template in [`sidebar_response`](#sidebar_response) so loaded rows match the first page. An entry’s `icon_url` supplies an image, or `icon_symbol` selects an SVG icon.
+Use the same template in `sidebar_response` so loaded rows match the first page. An entry’s `icon_url`
+supplies an image, or `icon_symbol` selects an SVG icon.
 
 Set [`entry.actions`](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/tests/urls.py) to a list of links with `label`, `url` and an optional `icon_symbol`. The **…** button appears on hover or keyboard focus and stays visible on small screens.
 
@@ -136,9 +139,24 @@ Point this at a [GET view](https://github.com/ArchiveBox/django-folder-sidebar/b
 The browser sends `sidebar` and `sidebar_q`, adding `parent` for a branch or `cursor` for the next page.
 It remembers expanded branches and the desktop panel's visibility in local storage.
 
+### `sidebar_navigation`
+
+[`from django_folder_sidebar.views import sidebar_navigation`](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/django_folder_sidebar/views.py#L12)
+
+Return template values for switching sidebar views and clearing a selection while keeping unrelated filters.
+
+Map each view name in `modes` to `(label, search_label, icon, filter_keys)`. Pass a Django `QueryDict` as `filters`
+and list the views that support sorting in `sortable`.
+
+```python
+sidebar_navigation(
+    modes, mode, filters, *, sort, sorts, sortable, default='folders',
+)
+```
+
 ### `SidebarPage`
 
-[`from django_folder_sidebar.views import SidebarPage`](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/django_folder_sidebar/views.py#L57)
+[`from django_folder_sidebar.views import SidebarPage`](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/django_folder_sidebar/views.py#L58)
 
 Create one per request in a view that loads sidebar rows a page at a time.
 
@@ -170,11 +188,19 @@ page = SidebarPage(request, "folders")
 rows, by_id, next_key = page.folders(visible_folders, selected=current_folder.pk, limit=50)
 ```
 
+```python
+folders(
+    queryset, *, folder_tree=None, selected=None, matches=None, limit=100,
+    initial_limit=50,
+)
+```
+
 ### `sidebar_response`
 
-[`from django_folder_sidebar.views import sidebar_response`](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/django_folder_sidebar/views.py#L211)
+[`from django_folder_sidebar.views import sidebar_response`](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/django_folder_sidebar/views.py#L219)
 
-Return this JSON response from the view at `sidebar_url` when the browser searches, expands a branch or loads more rows.
+Return this JSON response from the view at `sidebar_url` when the browser searches, expands a branch or loads
+more rows.
 
 Supply the same `sidebar_entries` as on the first page. The browser uses the returned HTML to update the sidebar
 and the `next` cursor to request more rows.
@@ -183,4 +209,12 @@ To keep custom rows consistent, pass the same `template_name` for paging and sea
 
 ```python
 response = sidebar_response(request, context, template_name="folders/rows.html")
+```
+
+```python
+sidebar_response(
+    request, context,
+    template_name='django_folder_sidebar/sidebar_object_entries.html',
+    **extra,
+)
 ```
