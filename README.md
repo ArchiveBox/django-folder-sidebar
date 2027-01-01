@@ -143,27 +143,35 @@ It remembers expanded branches and the desktop panel's visibility in local stora
 
 [`from django_folder_sidebar.views import sidebar_navigation`](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/django_folder_sidebar/views.py#L12)
 
+```text
+def sidebar_navigation(
+    modes, mode, filters, *, sort, sorts, sortable, default='folders',
+): ...
+```
+
 Return template values for switching sidebar views and clearing a selection while keeping unrelated filters.
 
 Map each view name in `modes` to `(label, search_label, icon, filter_keys)`. Pass a Django `QueryDict` as `filters`
 and list the views that support sorting in `sortable`.
 
-```text
-sidebar_navigation(
-    modes, mode, filters, *, sort, sorts, sortable, default='folders',
-)
-```
-
 ### `SidebarPage`
 
 [`from django_folder_sidebar.views import SidebarPage`](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/django_folder_sidebar/views.py#L58)
+
+```text
+class SidebarPage:
+    def __init__(self, request, mode, *, sort=None, public=False): ...
+    def context(self, entries, next_key=None, *, folders=()): ...
+    def folders(
+        self, queryset, *, folder_tree=None, selected=None, matches=None, limit=100,
+        initial_limit=50,
+    ): ...
+```
 
 Create one per request in a view that loads sidebar rows a page at a time.
 
 Read `term`, `parent` and `cursor` to select rows. The browser passes the last page's signed cursor back
 to continue the same search in the same branch. Call [`SidebarPage.context`](#sidebarpagecontext) with the results.
-
-`SidebarPage(request, mode, *, sort=None, public=False)`
 
 #### `SidebarPage.context`
 
@@ -171,8 +179,6 @@ Build template data for the current page from rows with an `id` and a `name`.
 
 Pass the position for the next page as `next_key`. This method signs it and puts it in `sidebar_next`
 for [`sidebar_response`](#sidebar_response). Leave it empty on the last page.
-
-`context(entries, next_key=None, *, folders=())`
 
 #### `SidebarPage.folders`
 
@@ -188,16 +194,16 @@ page = SidebarPage(request, "folders")
 rows, by_id, next_key = page.folders(visible_folders, selected=current_folder.pk, limit=50)
 ```
 
-```text
-folders(
-    queryset, *, folder_tree=None, selected=None, matches=None, limit=100,
-    initial_limit=50,
-)
-```
-
 ### `sidebar_response`
 
 [`from django_folder_sidebar.views import sidebar_response`](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/django_folder_sidebar/views.py#L219)
+
+```text
+def sidebar_response(
+    request, context,
+    template_name='django_folder_sidebar/sidebar_object_entries.html', **extra,
+): ...
+```
 
 Return this JSON response from the view at `sidebar_url` when the browser searches, expands a branch or loads
 more rows.
@@ -209,12 +215,4 @@ To keep custom rows consistent, pass the same `template_name` for paging and sea
 
 ```python
 response = sidebar_response(request, context, template_name="folders/rows.html")
-```
-
-```text
-sidebar_response(
-    request, context,
-    template_name='django_folder_sidebar/sidebar_object_entries.html',
-    **extra,
-)
 ```
