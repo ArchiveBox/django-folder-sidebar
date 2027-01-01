@@ -4,12 +4,13 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-📂 **Browse records beside the page you’re reading.** Use a searchable sidebar for folders, a directory of places or a list of documents. Search and expand branches while the current record stays open.
+📂 **Browse and organize records in a searchable sidebar beside the current page.**
 
-- **Switch views.** Browse cities by country or in a flat alphabetical list. Choose which views support sorting.
-- **Open the actions menu (…)** on a row with a mouse, keyboard or touch. Link to a filtered list or another page for that record.
-- **Load large collections gradually.** Fetch one branch or page at a time. The browser remembers expanded branches and whether the desktop sidebar is open.
-- **Organize folders.** Add creation links, inline renaming and desktop drag and drop with your app’s views for saving changes.
+- Switch between nested folders and a sortable list.
+- See the folder path for each search result.
+- Create and rename folders, then drag them into place.
+- Open a record’s actions menu with a mouse, keyboard or touch.
+- Keep folders expanded across pages.
 
 ![Toronto’s actions menu with Show cities in Canada and View on map](https://raw.githubusercontent.com/ArchiveBox/django-folder-sidebar/main/docs/images/actions.png)
 
@@ -82,7 +83,7 @@
    ]
    ```
 
-In the [world clock example](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/tests/urls.py), a city links to its local time. Each row can also offer a menu of related destinations.
+[Row actions](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/tests/urls.py)
 
 ```python
 {
@@ -97,14 +98,11 @@ In the [world clock example](https://github.com/ArchiveBox/django-folder-sidebar
 }
 ```
 
-- `sidebar_sorts` maps sort keys to menu labels. The active key is `sidebar_sort`. [The view example](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/tests/urls.py) uses `SidebarPage` to sign each cursor for the current sort, search and parent.
-- `sidebar_mode_items` offers multiple views. Each entry’s `selected` flag marks the current record.
-- With `sidebar_tree_navigation=True`, branches have `has_children` and children carry `parent_id` and `depth`. Tree searches include matching rows and their ancestors.
+[Search across folders](https://github.com/ArchiveBox/django-folder-sidebar/blob/main/tests/urls.py)
 
 ![Search results for San grouped under Argentina, Brazil and Chile while Toronto stays open](https://raw.githubusercontent.com/ArchiveBox/django-folder-sidebar/main/docs/images/countries.png)
 
-- [The Django view](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/core/sidebar.py) receives the mode (`sidebar`), search text (`sidebar_q`), parent ID (`parent`) or page position (`cursor`).
-- `sidebar_next` holds the first page’s cursor. Later responses return the next cursor in `next`, or an empty string at the end.
+[Load more results](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/core/sidebar.py)
 
 ![The Cities view on a phone shows Edmonton, Toronto, Vancouver and Winnipeg](https://raw.githubusercontent.com/ArchiveBox/django-folder-sidebar/main/docs/images/search.png)
 
@@ -163,9 +161,7 @@ for [`sidebar_response`](#sidebar_response). Leave it empty on the last page.
 Load a branch from a queryset with `parent`, `position` and `name` fields, using this request's search and cursor.
 
 Return the rows, a lookup by ID and the next page key. Pass the selected ID to keep its branch visible.
-When you supply a preloaded `folder_tree`, the method marks which children are already on the page.
-
-For a folder list, load the selected branch even when the selected item would usually appear on a later page.
+A preloaded `folder_tree` identifies which children are already on the page.
 
 ```python
 from django_folder_sidebar.views import SidebarPage
