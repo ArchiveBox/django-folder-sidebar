@@ -1,0 +1,22 @@
+README.md
+  s_f7f091a1158b0b::t_581df285603148 146-151,161-170,201-206
+  s_f7f091a1158b0b::t_ccd4fb0c14c6f4 207
+.github/workflows/tests.yml
+  s_f7f091a1158b0b::t_29bb2a0f77e1e4 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e7623d3c83ebd0704b7b087a5a4641296285401",
+  "prompts": {},
+  "sessions": {
+    "s_f7f091a1158b0b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cfe8-e04a-7a70-9c00-d88fe4c07914",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
