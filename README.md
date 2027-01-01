@@ -148,7 +148,7 @@ Return template values for switching sidebar views and clearing a selection whil
 Map each view name in `modes` to `(label, search_label, icon, filter_keys)`. Pass a Django `QueryDict` as `filters`
 and list the views that support sorting in `sortable`.
 
-```python
+```text
 sidebar_navigation(
     modes, mode, filters, *, sort, sorts, sortable, default='folders',
 )
@@ -188,7 +188,7 @@ page = SidebarPage(request, "folders")
 rows, by_id, next_key = page.folders(visible_folders, selected=current_folder.pk, limit=50)
 ```
 
-```python
+```text
 folders(
     queryset, *, folder_tree=None, selected=None, matches=None, limit=100,
     initial_limit=50,
@@ -211,7 +211,7 @@ To keep custom rows consistent, pass the same `template_name` for paging and sea
 response = sidebar_response(request, context, template_name="folders/rows.html")
 ```
 
-```python
+```text
 sidebar_response(
     request, context,
     template_name='django_folder_sidebar/sidebar_object_entries.html',
