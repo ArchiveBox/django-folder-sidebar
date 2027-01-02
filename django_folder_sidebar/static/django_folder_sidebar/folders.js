@@ -660,6 +660,8 @@
       if (!event.relatedTarget) clearSidebarDwell();
     });
     document.addEventListener('drop', clearSidebarDwell, true);
+    // A cancelled drag may end without a drop or a final dragleave.
+    document.addEventListener('dragend', clearSidebarDwell, true);
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') clearSidebarDwell();
     });
