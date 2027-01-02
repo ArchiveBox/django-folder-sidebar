@@ -631,7 +631,40 @@
   }
 
   function initializeDragging(sidebar, paging, {folderForm, folderMode, objectMode, folderType, isDragging, clearDrag, moveRows}) {
-    const {rows, folderExpansion, revealedFolders, isFolderExpanded, saveFolderExpansion, renderTree} = initializeSidebar(sidebar).tree;
+    const sidebarLayout = initializeSidebar(sidebar);
+    const {rows, folderExpansion, revealedFolders, isFolderExpanded, saveFolderExpansion, renderTree} = sidebarLayout.tree;
+    const mobileViewport = sidebarLayout.viewport;
+    let sidebarDwellTimer = null;
+    function clearSidebarDwell() {
+      clearTimeout(sidebarDwellTimer);
+      sidebarDwellTimer = null;
+    }
+    mobileViewport.addEventListener('change', clearSidebarDwell);
+    // Reveal the desktop sidebar without focusing a control or changing the drop.
+    function updateSidebarDwell(event) {
+      if (!isDragging() || event.dataTransfer?.types.includes(folderType) ||
+          !sidebarLayout.desktopHidden || mobileViewport.matches || event.clientX < 0 || event.clientX > 18) {
+        clearSidebarDwell();
+        return;
+      }
+      if (sidebarDwellTimer !== null) return;
+      sidebarDwellTimer = setTimeout(() => {
+        sidebarDwellTimer = null;
+        if (!isDragging() || !sidebarLayout.desktopHidden || mobileViewport.matches) return;
+        sidebarLayout.showDesktopSidebar();
+      }, 1000);
+    }
+    document.addEventListener('dragenter', updateSidebarDwell);
+    document.addEventListener('dragover', updateSidebarDwell);
+    document.addEventListener('dragleave', event => {
+      if (!event.relatedTarget) clearSidebarDwell();
+    });
+    document.addEventListener('drop', clearSidebarDwell, true);
+    // A cancelled drag may end without a drop or a final dragleave.
+    document.addEventListener('dragend', clearSidebarDwell, true);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') clearSidebarDwell();
+    });
     const {loadChildren} = paging;
     const status = sidebar.querySelector('.folder-drop-status');
     const mobileDragViewport = matchMedia('(max-width: 767px)');
@@ -747,6 +780,7 @@
     return {
       clear() {
         movingFolder = null;
+        clearSidebarDwell();
         clearDropTarget();
         sidebar.querySelector('.folder-dragging')?.classList.remove('folder-dragging');
       },
